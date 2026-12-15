@@ -139,3 +139,29 @@ ORDER BY name""",
 
         with self.assertRaises(ValidationError):
             copy_view.button_create_sql_view_and_model()
+
+    def test_dynamic_ttype_selection_supports_html(self):
+        ttype_field = self.env["ir.model.fields"]._fields["ttype"]
+        ir_model_ttypes = ttype_field._description_selection(self.env)
+        field_meta = self.env["bi.sql.view.field"].fields_get(["ttype"])
+        field_selection = field_meta["ttype"]["selection"]
+        self.assertEqual(field_selection, ir_model_ttypes)
+        self.assertIn("html", dict(field_selection))
+
+        copy_view = self.view.copy(
+            default={
+                "technical_name": "test_html_field",
+                "query": "SELECT name as x_html_name FROM res_partner",
+            }
+        )
+        copy_view.button_validate_sql_expression()
+        field_line = copy_view.bi_sql_view_field_ids
+        self.assertEqual(len(field_line), 1)
+        self.assertEqual(field_line.ttype, "char")
+
+        field_line.ttype = "html"
+        copy_view.button_create_sql_view_and_model()
+        copy_view.button_create_ui()
+        self.assertEqual(copy_view.state, "ui_valid")
+        created_field = self.env[copy_view.model_name]._fields["x_html_name"]
+        self.assertEqual(created_field.type, "html")

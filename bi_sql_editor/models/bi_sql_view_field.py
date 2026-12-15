@@ -13,17 +13,6 @@ class BiSQLViewField(models.Model):
     _description = "Bi SQL View Field"
     _order = "sequence"
 
-    _TTYPE_SELECTION = [
-        ("boolean", "boolean"),
-        ("char", "char"),
-        ("date", "date"),
-        ("datetime", "datetime"),
-        ("float", "float"),
-        ("integer", "integer"),
-        ("many2one", "many2one"),
-        ("selection", "selection"),
-    ]
-
     _GRAPH_TYPE_SELECTION = [
         ("col", "Column"),
         ("row", "Row"),
@@ -110,7 +99,7 @@ class BiSQLViewField(models.Model):
 
     ttype = fields.Selection(
         string="Field Type",
-        selection=_TTYPE_SELECTION,
+        selection="_selection_ttype",
         help="Type of the"
         " Odoo field that will be created. Keep empty if you don't want to"
         " create a new field. If empty, this field will not be displayed"
@@ -209,6 +198,11 @@ class BiSQLViewField(models.Model):
             )
 
     # Custom Section
+    @api.model
+    def _selection_ttype(self):
+        ttype_field = self.env["ir.model.fields"]._fields["ttype"]
+        return ttype_field._description_selection(self.env)
+
     @api.model
     def _model_mapping(self):
         """Return dict of key value, to try to guess the model based on a
